@@ -62,17 +62,14 @@ export class UserController {
         }
     }
 
-    async logout(req: Request, res: Response) {
-        try {
-            const result = await this.userService.logout(res);
-            return res.status(200).json(result);
-            res.clearCookie("token", {
+    async logout(_req: Request, res: Response) {
+        // Mêmes options que dans login : le navigateur ne supprime le cookie
+        // que si elles correspondent à celles du cookie d'origine.
+        res.clearCookie("token", {
             httpOnly: true,
             sameSite: "lax",
             secure: process.env.NODE_ENV === "production",
-            });
-        } catch (_error) {
-            return res.status(500).json({ message: "Logout failed" });
-        }
+        });
+        return res.status(200).json({ message: "Logged out successfully" });
     }
 }

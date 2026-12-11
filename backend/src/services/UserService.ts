@@ -69,9 +69,4 @@ export class UserService {
         const { password, ...safeUser } = user;
         return safeUser;
     }
-
-    async logout(res: any) {
-        res.clearCookie("token");
-        return { message: "Logged out successfully" };
-    }
 }
