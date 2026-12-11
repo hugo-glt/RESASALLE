@@ -80,4 +80,19 @@ export class RoomController {
       return res.status(400).json({ message: "Error" });
     }
   }
+
+  async getById(req: Request, res: Response) {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({ message: "Invalid room id" });
+    }
+    try {
+        const room = await this.roomService.findById(id);
+        if (!room) return res.status(404).json({ message: "Room not found" });
+        return res.status(200).json({ data: room });
+    } catch (error) {
+        console.error("ROOM ERROR:", error);
+        return res.status(400).json({ message: "Error" });
+    }
+}
 }

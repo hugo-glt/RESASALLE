@@ -30,12 +30,15 @@ routes.post("/register", authenticate, requireRole("Admin"), (req, res) =>
 );
 
 // rooms
-routes.get("/rooms/search", authenticate, (req, res) =>
-  roomController.search(req, res),
+routes.get("/rooms/search", authenticate, (req, res) => 
+  roomController.search(req, res)
 );
-routes.get("/rooms/filters", authenticate, (req, res) =>
-  roomController.getFilterOptions(req, res),
+routes.get("/rooms/filters", authenticate, (req, res) => 
+  roomController.getFilterOptions(req, res)
 );
+routes.get("/rooms/:id", authenticate, (req, res) => 
+  roomController.getById(req, res)
+); 
 
 // bookings
 routes.get("/bookings", authenticate, (req, res) =>
