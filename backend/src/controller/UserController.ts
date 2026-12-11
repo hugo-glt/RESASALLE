@@ -14,10 +14,14 @@ export class UserController {
             ).register(req.body);
             return res.status(201).json({ message: "Created", data: user });
         } catch (error: any) {
-            console.error("ERREUR REGISTER:", error);
-            const duplicate = error?.message === "Email already used" || error?.code === "ER_DUP_ENTRY";
-            const status = duplicate ? 409 : 400;
-            return res.status(status).json({ message: duplicate ? "Email already used" : "Error" });
+            if (error?.message === "Email already used" || error?.code === "ER_DUP_ENTRY") {
+                return res.status(409).json({ message: "Email already used" });
+            }
+            if (error?.message === "Invalid user data") {
+                return res.status(400).json({ message: "Invalid user data" });
+            }
+            console.error("REGISTER ERROR:", error);
+            return res.status(500).json({ message: "Server error" });
         }
     }
 
@@ -33,9 +37,13 @@ export class UserController {
         });
 
         return res.status(200).json({ message: "Login successful", user });
-    } catch (error) {
+    } catch (error: any) {
+        // Même message pour un email inconnu et un mauvais mot de passe
+        if (error?.message === "Invalid credentials") {
+            return res.status(401).json({ message: "Invalid credentials" });
+        }
         console.error("LOGIN ERROR:", error);
-        return res.status(401).json({ message: "Invalid credentials" });
+        return res.status(500).json({ message: "Server error" });
     }
 }
 
@@ -45,8 +53,12 @@ export class UserController {
             const user = await this.userService.getProfile(userId);
             const safeUser = user;
             return res.status(200).json({ data: safeUser });
-        } catch (_error) {
-            return res.status(404).json({ message: "User not found" });
+        } catch (error: any) {
+            if (error?.message === "User not found") {
+                return res.status(404).json({ message: "User not found" });
+            }
+            console.error("PROFILE ERROR:", error);
+            return res.status(500).json({ message: "Server error" });
         }
     }
 

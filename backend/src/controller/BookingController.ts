@@ -10,8 +10,21 @@ export class BookingController {
             const booking = await this.bookingService.create(req.body, userId);
             return res.status(201).json({ message: "Booking created", data: booking });
         } catch (error: any) {
-            const status = error.message.includes("already booked") ? 409 : 400;
-            return res.status(status).json({ message: error.message });
+            // Les erreurs prévues par BookingService : leur message peut être montré
+            const message = error?.message;
+            if (message === "Room already booked for this time slot") {
+                return res.status(409).json({ message });
+            }
+            if (message === "Room not found") {
+                return res.status(404).json({ message });
+            }
+            if (message === "Invalid booking data" || message === "Invalid time slot: start must be before end") {
+                return res.status(400).json({ message });
+            }
+            // Une erreur imprévue (base de données...) : le détail reste dans le terminal,
+            // le client ne doit voir ni noms de tables ni requêtes SQL.
+            console.error("BOOKING ERROR:", error);
+            return res.status(500).json({ message: "Server error" });
         }
     }
 
@@ -24,7 +37,8 @@ export class BookingController {
             const rooms = await this.bookingService.getAvailableRooms(date, timeslotstart, timeslotend);
             return res.status(200).json({ data: rooms });
         } catch (error) {
-            return res.status(400).json({ message: "Error", error });
+            console.error("AVAILABLE ROOMS ERROR:", error);
+            return res.status(500).json({ message: "Server error" });
         }
     }
 
@@ -37,7 +51,8 @@ export class BookingController {
         const bookings = await this.bookingService.getBookingsByDate(date);
         return res.status(200).json({ data: bookings });
     } catch (error) {
-        return res.status(400).json({ message: "Error" });
+        console.error("BOOKINGS ERROR:", error);
+        return res.status(500).json({ message: "Server error" });
     }
 }
 
