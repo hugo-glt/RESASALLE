@@ -4,14 +4,7 @@ import { RoomController } from "../controller/RoomController";
 import { BookingController } from "../controller/BookingController";
 import { authenticate } from "../middleware/authentificate";
 import { loginLimiter } from "../middleware/loginLimiter";
-
-const requireRole = (...roles: string[]) =>
-  (req: any, res: any, next: any) => {
-    if (!roles.includes(req.user?.role)) {
-      return res.status(403).json({ message: "Forbidden" });
-    }
-    next();
-  };
+import { requireRole } from "../middleware/requireRole";
 
 const routes = Router();
 const userController = new UserController();
