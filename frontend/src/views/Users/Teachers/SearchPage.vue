@@ -1,26 +1,21 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
 import SortingDropdown from '../../../layouts/SortingDropdown.vue'
 import RoomCard from '../../../components/RoomCards.vue'
 import { searchRooms } from '../../../api/rooms'
 import type { Room, RoomFilters } from '../../../api/rooms'
-
-const router = useRouter()
 
 const filterOpen = ref(true)
 const rooms = ref<Room[]>([])
 const loading = ref(false)
 const error = ref('')
 const searched = ref(false)
-const lastFilters = ref<RoomFilters | null>(null)
 
 // Une réponse lente d'une ancienne recherche ne doit pas écraser la plus récente
 let requestId = 0
 
 async function onApply(filters: RoomFilters) {
   const myId = ++requestId
-  lastFilters.value = filters
   loading.value = true
   error.value = ''
   searched.value = true
@@ -35,17 +30,6 @@ async function onApply(filters: RoomFilters) {
   } finally {
     if (myId === requestId) loading.value = false
   }
-}
-
-function openRoom(room: Room) {
-  const f = lastFilters.value
-  router.push({
-    name: 'result',
-    query: {
-      id: String(room.id_rooms),
-      ...(f ? { date: f.date, start: f.timeslotstart, end: f.timeslotend } : {}),
-    },
-  })
 }
 </script>
 
@@ -84,7 +68,7 @@ function openRoom(room: Room) {
       </p>
 
       <div v-else class="grid gap-4 sm:grid-cols-2">
-        <RoomCard v-for="r in rooms" :key="r.id_rooms" :room="r" @select="openRoom" />
+        <RoomCard v-for="r in rooms" :key="r.id_rooms" :room="r" />
       </div>
     </section>
   </div>

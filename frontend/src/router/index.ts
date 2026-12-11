@@ -21,11 +21,6 @@ const router = createRouter({
       component: () => import('../views/Users/Teachers/SearchPage.vue') as Promise<{ default: Component }>
     },
     {
-      path: '/teachers/result',
-      name: 'result',
-      component: () => import('../views/Users/Teachers/ResultPage.vue') as Promise<{ default: Component }>
-    },
-    {
       path: '/login',
       name: 'login',
       meta: { hideNavbar: true },
