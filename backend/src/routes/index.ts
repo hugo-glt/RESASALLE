@@ -3,6 +3,7 @@ import { UserController } from "../controller/UserController";
 import { RoomController } from "../controller/RoomController";
 import { BookingController } from "../controller/BookingController";
 import { authenticate } from "../middleware/authentificate";
+import { loginLimiter } from "../middleware/loginLimiter";
 
 const requireRole = (...roles: string[]) =>
   (req: any, res: any, next: any) => {
@@ -20,7 +21,7 @@ const bookingController = new BookingController();
 routes.get("/", (_req, res) => res.json({ message: "API ready" }));
 
 // auth
-routes.post("/login", (req, res) => userController.login(req, res));
+routes.post("/login", loginLimiter, (req, res) => userController.login(req, res));
 routes.post("/logout", (req, res) => userController.logout(req, res));
 routes.get("/me", authenticate, (req, res) =>
   userController.getProfile(req, res),
