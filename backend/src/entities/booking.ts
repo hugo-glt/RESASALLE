@@ -13,7 +13,7 @@ export class Booking {
     @PrimaryGeneratedColumn()
     idBooking!: number;
 
-    @Column({ type: "date", nullable: true, name: "dates" })
+    @Column({ type: "date", name: "dates" })
     dates!: string;
 
     @Column({ type: "time", name: "time_slot_start" })
