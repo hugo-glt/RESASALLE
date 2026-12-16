@@ -28,10 +28,11 @@ export class UserService {
         const { password, ...safeUser } = saved;
         return safeUser;
     }
-    // temporary console.log to check if the function is called, test purpose only, remove in production
+    // Aucun email n'est écrit dans les journaux : ce sont des données personnelles.
+    // Même erreur pour un email inconnu et un mauvais mot de passe : on ne peut pas
+    // deviner quels emails ont un compte.
     async login(data: { email: string; password: string }) {
         if (typeof data?.email !== "string" || typeof data?.password !== "string") {
-            console.warn("LOGIN: corps invalide (email ou password absent)");
             throw new Error("Invalid credentials");
     }
 
@@ -41,13 +42,11 @@ export class UserService {
     });
 
     if (!user) {
-        console.warn("LOGIN: aucun compte pour l'email", data.email);
         throw new Error("Invalid credentials");
     }
 
     const ok = await bcrypt.compare(data.password, user.password);
         if (!ok) {
-            console.warn("LOGIN: mot de passe incorrect pour", user.email);
             throw new Error("Invalid credentials");
     }
 
@@ -69,10 +68,5 @@ export class UserService {
         if (!user) throw new Error("User not found");
         const { password, ...safeUser } = user;
         return safeUser;
-    }
-
-    async logout(res: any) {
-        res.clearCookie("token");
-        return { message: "Logged out successfully" };
     }
 }

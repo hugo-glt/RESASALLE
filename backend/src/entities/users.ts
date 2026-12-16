@@ -1,10 +1,10 @@
-import { Column, Entity, Generated, JoinColumn, ManyToOne, OneToMany, PrimaryColumn, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from "typeorm";
 import { Booking } from "./booking";
 import { Role } from "./roles";
 
 @Entity("users")
 export class User {
-    @PrimaryGeneratedColumn({ name: "idUsers" })
+    @PrimaryGeneratedColumn({ name: "id_users" })
     id_users!: number;
 
     @Column({ type: "varchar", length: 50, name: "firstname" })

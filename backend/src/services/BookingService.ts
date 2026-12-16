@@ -1,7 +1,9 @@
+import { LessThan, MoreThan } from "typeorm";
 import { AppDataSource } from "../database/data-source";
 import { Booking } from "../entities/booking";
 import { History } from "../entities/history";
-import { DATE_RE, TIME_RE, isValidDate } from "../utils/validations";
+import { Room } from "../entities/rooms";
+import { TIME_RE, isValidDate } from "../utils/validations";
 
 export class BookingService {
   async create(
@@ -14,13 +16,10 @@ export class BookingService {
     },
     userId: number,
   ): Promise<Booking> {
-    const TIME = TIME_RE;
-    const DATE = DATE_RE;
-
     if (
       typeof data?.dates !== "string" || !isValidDate(data.dates) ||
-      typeof data.timeslotstart !== "string" || !TIME.test(data.timeslotstart) ||
-      typeof data.timeslotend !== "string" || !TIME.test(data.timeslotend) ||
+      typeof data.timeslotstart !== "string" || !TIME_RE.test(data.timeslotstart) ||
+      typeof data.timeslotend !== "string" || !TIME_RE.test(data.timeslotend) ||
       typeof data.subject !== "string" || data.subject.trim() === "" || data.subject.length > 100 ||
       !Number.isInteger(data.id_rooms)
     ) {
@@ -31,34 +30,56 @@ export class BookingService {
       throw new Error("Invalid time slot: start must be before end");
     }
 
-    const existing = await AppDataSource.getRepository(Booking)
-      .createQueryBuilder("booking")
-      .where("booking.id_rooms = :roomId", { roomId: data.id_rooms })
-      .andWhere("booking.dates = :date", { date: data.dates })
-      .andWhere("booking.timeslotstart < :end", { end: data.timeslotend })
-      .andWhere("booking.timeslotend > :start", { start: data.timeslotstart })
-      .getOne();
+    // Tout se passe dans UNE transaction : soit tout est enregistré, soit rien.
+    // Sans elle, deux demandes envoyées au même moment pourraient toutes les
+    // deux passer la vérification, et la salle serait réservée deux fois.
+    return AppDataSource.transaction(async (manager) => {
+      // 1. On verrouille la ligne de la salle (SELECT ... FOR UPDATE).
+      //    Une seconde demande sur la même salle attend ici que la première
+      //    soit terminée : elle verra donc sa réservation à l'étape 2.
+      const room = await manager.findOne(Room, {
+        where: { id_rooms: data.id_rooms },
+        lock: { mode: "pessimistic_write" },
+      });
+      if (!room) {
+        throw new Error("Room not found");
+      }
 
-    if (existing) {
-      throw new Error("Room already booked for this time slot");
-    }
+      // 2. Deux créneaux se chevauchent si : début < autre fin ET fin > autre début.
+      //    Une réservation qui finit à 10:00 ne bloque pas celle qui commence à 10:00.
+      const overlapping = await manager.findOne(Booking, {
+        where: {
+          id_rooms: data.id_rooms,
+          dates: data.dates,
+          timeslotstart: LessThan(data.timeslotend),
+          timeslotend: MoreThan(data.timeslotstart),
+        },
+      });
+      if (overlapping) {
+        throw new Error("Room already booked for this time slot");
+      }
 
-    const booking = await AppDataSource.getRepository(Booking).save({
-      dates: data.dates,
-      timeslotstart: data.timeslotstart,
-      timeslotend: data.timeslotend,
-      subject: data.subject,
-      id_rooms: data.id_rooms,
-      id_users: userId,
+      // 3. On enregistre la réservation, puis sa ligne d'historique.
+      //    Si l'historique échoue, la réservation est annulée elle aussi.
+      const booking = manager.create(Booking, {
+        dates: data.dates,
+        timeslotstart: data.timeslotstart,
+        timeslotend: data.timeslotend,
+        subject: data.subject,
+        id_rooms: data.id_rooms,
+        id_users: userId,
+      });
+      await manager.save(booking);
+
+      const history = manager.create(History, {
+        actions: "CREATE",
+        status: "CREATE",
+        idBooking: booking.idBooking,
+      });
+      await manager.save(history);
+
+      return booking;
     });
-
-    await AppDataSource.getRepository(History).save({
-      actions: "CREATE",
-      status: "CREATE",
-      idBooking: booking.idBooking,
-    });
-
-    return booking;
   }
 
   async getAvailableRooms(

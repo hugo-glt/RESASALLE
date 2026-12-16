@@ -2,13 +2,11 @@
 import type { Room } from '../api/rooms'
 
 defineProps<{ room: Room }>()
-const emit = defineEmits<{ (e: 'select', room: Room): void }>()
 const floorLabel = (floor: Room['floors']) => String(floor ?? '')
 </script>
 
 <template>
-    <button type="button" @click="emit('select', room)"
-        class="text-left bg-white border border-gray-200 rounded-xl p-4 shadow-sm hover:shadow-md transition cursor-pointer">
+    <div class="text-left bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
         <div class="flex justify-between items-start">
             <h3 class="text-lg font-bold">Salle {{ room.numbers }}</h3>
             <span v-if="room.modularities" class="text-xs bg-blue-100 text-blue-800 rounded-full px-2 py-0.5">
@@ -23,5 +21,5 @@ const floorLabel = (floor: Room['floors']) => String(floor ?? '')
             </li>
         </ul>
         <p v-else class="text-xs text-gray-400 mt-2">Aucun équipement</p>
-    </button>
+    </div>
 </template>

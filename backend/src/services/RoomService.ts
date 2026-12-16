@@ -98,4 +98,11 @@ export class RoomService {
             })),
         };
     }
+
+    async findById(id: number) {
+    return AppDataSource.getRepository(Room).findOne({
+        where: { id_rooms: id },
+        relations: { equipements: true },
+    });
+}
 }
